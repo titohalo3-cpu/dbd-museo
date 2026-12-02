@@ -22,6 +22,9 @@ http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
 
   if (req.method === 'POST' && url.pathname === '/save') {
+    // solo acepta guardados desde la propia página (evita que otra web abierta escriba en models/)
+    const origin = req.headers.origin;
+    if (origin && origin !== 'http://127.0.0.1:' + PORT && origin !== 'http://localhost:' + PORT) { res.writeHead(403); res.end(); return; }
     const chunks = [];
     req.on('data', c => chunks.push(c));
     req.on('end', () => {
@@ -40,12 +43,12 @@ http.createServer((req, res) => {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/') rel = '/tools/build-trickster.html';
   const file = path.join(ROOT, rel);
-  if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('no encontrado: ' + rel); return; }
     res.writeHead(200, { 'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' });
     res.end(data);
   });
-}).listen(PORT, '0.0.0.0', () => {
+}).listen(PORT, '127.0.0.1', () => { // solo este equipo, no la red local
   console.log('Servidor: http://127.0.0.1:' + PORT + '/');
 });

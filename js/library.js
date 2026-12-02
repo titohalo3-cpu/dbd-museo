@@ -128,6 +128,8 @@ export function initLibrary(deps){
 
   const $ = function(id){ return document.getElementById(id); };
   const note = function(html){ $('libNote').innerHTML = html; };
+  /* escapa nombres de archivo/carpeta y mensajes de error antes de meterlos en innerHTML (XSS) */
+  const esc = function(t){ return String(t).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
 
   function open(){ panel.classList.add('open'); back.classList.add('open'); refresh(); }
   function close(){ panel.classList.remove('open'); back.classList.remove('open'); }
@@ -159,7 +161,7 @@ export function initLibrary(deps){
     try{ rows = await dbAll(ST_FILES); }catch(e){ note('<span class="libWarn">IndexedDB no disponible en este navegador.</span>'); return; }
     const bytes = rows.reduce(function(a,r){ return a + (r.size || 0); }, 0);
     const models = modelNames(rows);
-    const dirTxt = st.dirHandle ? ('<b>' + st.dirHandle.name + '</b>') : '<i>ninguna</i>';
+    const dirTxt = st.dirHandle ? ('<b>' + esc(st.dirHandle.name) + '</b>') : '<i>ninguna</i>';
     let quota = '';
     try{
       if(navigator.storage && navigator.storage.estimate){
@@ -176,8 +178,8 @@ export function initLibrary(deps){
       const isModel = MODEL_EXT.test(r.name);
       const el = document.createElement('div');
       el.className = 'libItem';
-      el.innerHTML = '<span class="nm">' + r.name + '</span>' +
-        (isModel ? '<span class="to">' + labelFor(r.name) + '</span>' : '<span class="to">recurso</span>') +
+      el.innerHTML = '<span class="nm">' + esc(r.name) + '</span>' +
+        (isModel ? '<span class="to">' + esc(labelFor(r.name)) + '</span>' : '<span class="to">recurso</span>') +
         '<span class="sz">' + fmtBytes(r.size) + '</span>' +
         '<button title="Quitar de la biblioteca">✕</button>';
       el.querySelector('button').addEventListener('click', async function(){
@@ -232,14 +234,14 @@ export function initLibrary(deps){
       await refresh();
       await scanDir(h);
     }catch(e){
-      if(e && e.name !== 'AbortError') note('<span class="libWarn">No se pudo vincular la carpeta: ' + e.message + '</span>');
+      if(e && e.name !== 'AbortError') note('<span class="libWarn">No se pudo vincular la carpeta: ' + esc(e.message) + '</span>');
     }
   });
 
   $('libRescan').addEventListener('click', async function(){
     if(!st.dirHandle) return;
     if(await ensurePerm(st.dirHandle, true)) await scanDir(st.dirHandle);
-    else note('<span class="libWarn">Permiso denegado para «' + st.dirHandle.name + '».</span>');
+    else note('<span class="libWarn">Permiso denegado para «' + esc(st.dirHandle.name) + '».</span>');
   });
 
   /* ------------------------------------------------- 2. añadir archivos    */
@@ -301,7 +303,7 @@ export function initLibrary(deps){
           await scanDir(kv.handle);
           return;
         }
-        note('Carpeta recordada: <b>' + kv.handle.name + '</b>. Pulsa <b>Re-escanear carpeta</b> para volver a cargarla (el navegador pide permiso una vez por sesión).');
+        note('Carpeta recordada: <b>' + esc(kv.handle.name) + '</b>. Pulsa <b>Re-escanear carpeta</b> para volver a cargarla (el navegador pide permiso una vez por sesión).');
         return;
       }
     }catch(e){}

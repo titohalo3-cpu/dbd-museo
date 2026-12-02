@@ -735,7 +735,15 @@ function disposeObj(o){
     if(n.geometry) n.geometry.dispose();
     if(n.material){
       const ms=Array.isArray(n.material)?n.material:[n.material];
-      for(let i=0;i<ms.length;i++){ if(ms[i]&&ms[i].dispose) ms[i].dispose(); }
+      for(let i=0;i<ms.length;i++){
+        const m=ms[i];
+        /* la textura de canvas del cartel WIP es propia de cada cartel: se libera y deja de redibujarse */
+        if(m&&m.map&&m.map.isCanvasTexture){
+          for(let j=wipBoards.length-1;j>=0;j--){ if(wipBoards[j].t===m.map) wipBoards.splice(j,1); }
+          m.map.dispose();
+        }
+        if(m&&m.dispose) m.dispose();
+      }
     }
   });
 }
